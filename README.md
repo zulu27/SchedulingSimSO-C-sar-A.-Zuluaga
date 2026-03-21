@@ -11,28 +11,13 @@ Simulador de planificación de procesos desarrollado en C++.
    git clone <URL_DEL_REPOSITORIO>
    cd <NOMBRE_DEL_REPOSITORIO>
    ```
+# SchedulingSim.exe
 
-2. **Crear la imagen de Docker**
-```bash
-   docker build -t scheduling-sim .
-```
+Este ejecutable simula la planificación de procesos usando distintos algoritmos (FCFS, SJF, PSJF, PRIORITY, P-PRIORITY, RR, MLQ y MLFQ) a partir de un archivo de entrada que describe los procesos y sus parámetros.
 
-3. **Crear un contenedor interactivo**
+Ejecutando SchedulingSimSO.exe -h se dan todas las instrucciónes necesarias para utilizar el programa
 
-```bash
-docker run -it --rm scheduling-sim bash
-```
-
-Dentro del contenedor, para conocer cómo usar el ejecutable:
+## Uso
 
 ```bash
-./SchedulingSimSO -h
-```
-
-⚡ **Notas**
-
-La imagen de Docker solo incluye el ejecutable compilado SchedulingSimSO y la carpeta ./testFiles.
-
-Puedes ejecutar tus pruebas directamente dentro del contenedor.
-
-Cualquier cambio en los archivos fuente requiere reconstruir la imagen con docker build.
+SchedulingSim.exe <inputFile> <schedulingAlgorithm> [params]
