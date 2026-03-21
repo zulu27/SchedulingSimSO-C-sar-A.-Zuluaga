@@ -1,5 +1,5 @@
 //
-// Created by juanp on 16/03/2026.
+// 
 //
 #ifndef SCHEDULINGSIMSO_QUEUE_H
 #define SCHEDULINGSIMSO_QUEUE_H
@@ -16,7 +16,7 @@ private:
     bool order; //False = desc, True = asc
     int algID;
     int quantum;
-    bool firstTimeSJF;
+    bool firstTimeSJF;//Es cuando en SJF llegan todos al mismo tiempo se ejecuta la primera iteración por etiqueta
     std::set<int> asociatedProcesses;
     std::map<int, int> arrivalT;
     std::map<int, bool> visited;

@@ -1,5 +1,5 @@
 //
-// Created by juanp on 16/03/2026.
+// 
 //
 
 #include "scheduler.h"
@@ -48,7 +48,7 @@ SCHEDULER::SCHEDULER(std::vector<std::string> &arguments) {
     else if (arguments[1] == "MLFQ") {
         multiQueueType = 2;
         int n = std::stoi(arguments[2]);
-        std::string algName = "RR";
+        std::string algName = "RR"; //se crea pues no se recibe la cadena RR en la ejecución principal
         std::string algParam;
         int q;
         std::istringstream algBuffer;
@@ -97,6 +97,7 @@ std::string SCHEDULER::toUpper(const std::string& input) {
 
 void SCHEDULER::emplaceAlg(std::string &alg, std::string &param) {
     alg = toUpper(alg);
+    //const bool isPreemptive, const bool order, const int algID, const int quantum)
     if (alg == "FCFS") {
         MLQ.emplace_back(false, false, 0, 0);
     }
@@ -155,7 +156,7 @@ void SCHEDULER::setRelevantTimes() {
 void SCHEDULER::simulation() {
     /*
     Vamos a ir cola por cola, empezando por las colas de mayor prioridad (que son las primeras)
-    hasta llegar a una cla que aún tenga procesos sin resolver. Sabemos que hemos terminado
+    hasta llegar a una cola que aún tenga procesos sin resolver. Sabemos que hemos terminado
     en tanto pasemos por todas las colas y todas estén sin procesos por ejecutar
     */
     int numCola;
@@ -165,8 +166,10 @@ void SCHEDULER::simulation() {
     while (numPCompleted < dataTable.getSize()) {
         proccessFound = false;
         numCola = 0;
+        //revisa que aún haya procesos por procesar en las colas
         while (numCola < numQ && !proccessFound) {
             if (!MLQ[numCola].isEmpty()) {
+                //empieza a ejecutar los procesos de cola numCola empezando de mayor a menor prioridad
                 p = executeProcess(numCola);
 
                 if (p != -1) {
@@ -198,28 +201,33 @@ int SCHEDULER::executeProcess(int numCola) {
         relevantTimes.erase(relevantTimes.begin());
     }
     p = determineProcess(numCola);
+    //se obtiene el siguiente proceso de la cola numCola
     if (p == -1) {
         //No se encontró un proceso válido para este tiempo, entonces no hacemos nada para esta cola
         ;
     }
+    //la cola no es expropiativa, (SJF, FCFS)
     else if (!MLQ[numCola].isPreemp()) {
-        passedTime = dataTable.getRemainingTime()[p];
-        dataTable.getRemainingTime()[p] = 0;
-        currentTime += passedTime;
-        dataTable.getCompletionTime()[p] = currentTime;
-        numPCompleted++;
+        passedTime = dataTable.getRemainingTime()[p]; //lo que falta para que acabe el proceso
+        dataTable.getRemainingTime()[p] = 0; //marcamos que el proceso ya acabo
+        currentTime += passedTime;          //al tiempo pasado le sumamos el tiempo del proceso p restante
+        dataTable.getCompletionTime()[p] = currentTime; //el tiempo de completado del proceso sera el currentTime
+        numPCompleted++;                                //completamos un proceso más
 
-        startTime = currentTime - passedTime;
-        endTime = currentTime;
+        startTime = currentTime - passedTime;       //cuando empezo el proceso p
+        endTime = currentTime;                      //cuando acabo el proceso p
+        //se calculan los waiting times de estos procesos despues de que acabe el proceso p
         for (int i = 0; i < dataTable.getSize(); i++) {
+            //si ya estaba cuando empezo el proceso p
             if (dataTable.getRemainingTime()[i] > 0 && dataTable.getArrivalTime()[i] <= startTime) {
                 dataTable.getWaitingTime()[i] += passedTime;
             }
+            //No ha llegado entonces se resta al endTime el arrival time para todos los procesos de la cola
             else if (dataTable.getRemainingTime()[i] > 0 && dataTable.getArrivalTime()[i] < endTime) {
                 dataTable.getWaitingTime()[i] += (endTime - dataTable.getArrivalTime()[i]);
             }
         }
-
+        //retiro todos los tiempos relevantes que ya no me sirven por ser menores o iguales que el currentTime pues son tiempos de llegada menores al tiempo actual
         for (std::set<int>::iterator itRelevant = relevantTimes.begin(); itRelevant != relevantTimes.end();) {
             if (*itRelevant <= currentTime) {
                 itRelevant = relevantTimes.erase(itRelevant); // devuelve el siguiente válido
@@ -229,34 +237,45 @@ int SCHEDULER::executeProcess(int numCola) {
         }
 
         MLQ[numCola].removeProcess(p);
+        //quito el proceso de la cola
     }
     else if (MLQ[numCola].get_algID() == 2 || MLQ[numCola].get_algID() == 4) {
         //PSJF, P-PRIORITY
+        //Caso 1 ya llegaron todos los procesos, Caso 2 el tiempo de ejecución + el tiempo que le queda a p es menor que el tiempo de llegada del siguiente proceso por ende no hay 
+        //expropiar
         if (relevantTimes.empty() || currentTime + dataTable.getRemainingTime()[p] < *(relevantTimes.begin()) ) {
-            passedTime = dataTable.getRemainingTime()[p];
-            MLQ[numCola].removeProcess(p);
-            dataTable.getCompletionTime()[p] = currentTime + passedTime;
-            numPCompleted++;
-
+            passedTime = dataTable.getRemainingTime()[p]; //cuanto tiempo le falta a p para que acabe
+            MLQ[numCola].removeProcess(p);                 //sacamos el proceso p de la cola
+            dataTable.getCompletionTime()[p] = currentTime + passedTime; //marcamos que el tiempo de completado de p es su currentTime + lo que le faltaba
+            numPCompleted++;                                            //completamos un proceso m+as
+            //retiramos los tiempos de llegada que no nos sirven
             if (!relevantTimes.empty() && currentTime + passedTime == *relevantTimes.begin()) {
                 relevantTimes.erase(relevantTimes.begin());
             }
         }
+        //Hay que expropiar
         else {
+            //tiempo pasado va a hacer igual al tiempo de llegada del siguiente elemento - el tiempo actual
             passedTime = *(relevantTimes.begin()) - currentTime;
+            //si aún hay información en los tiempos relevantes y el tiempo actual más el tiempo de llegada del siguiente elemento se alinean
             if (!relevantTimes.empty() && currentTime + passedTime == *relevantTimes.begin()) {
+                //quito este ultimo tiempo de llegada
                 relevantTimes.erase(relevantTimes.begin());
             }
+            //no estoy en la ultima cola y mi algortimo es un MLFQ
             if (multiQueueType == 2 && numCola != numQ - 1) {
+
                 MLQ[numCola].removeProcess(p);
                 MLQ[numCola + 1].addProcess(p, currentTime + passedTime);
+                //paso el proceso a la siguiente cola con su tiempo de llegada para esa cola
             }
         }
-        dataTable.getRemainingTime()[p] -= passedTime;
-        currentTime += passedTime;
+        dataTable.getRemainingTime()[p] -= passedTime;  //resto el tiempo de llegada de p
+        currentTime += passedTime;                      //incremento el tiempo pasado total
 
         startTime = currentTime - passedTime;
         endTime = currentTime;
+        //se calculan los tiempos de espera
         for (int i = 0; i < dataTable.getSize(); i++) {
             if (i != p && dataTable.getRemainingTime()[i] > 0 && dataTable.getArrivalTime()[i] <= startTime) {
                 dataTable.getWaitingTime()[i] += passedTime;
@@ -268,11 +287,9 @@ int SCHEDULER::executeProcess(int numCola) {
     }
     else if (MLQ[numCola].get_algID() == 5) {
         //RR
-        passedTime = std::min(dataTable.getRemainingTime()[p],MLQ[numCola].get_quantum());
-        if (!relevantTimes.empty()) {
-            passedTime = std::min(passedTime, *(relevantTimes.begin()) - currentTime);
-        }
-
+        passedTime = std::min(dataTable.getRemainingTime()[p],MLQ[numCola].get_quantum()); //selecciono si el proceso acaba o solo puede hacer el quantum de la iteración
+        
+        //si el proceso p alcanza a terminar en el quantum o antes de que llegue el siguiente proceso
         if (dataTable.getRemainingTime()[p] <= passedTime) {
             MLQ[numCola].removeProcess(p);
             dataTable.getCompletionTime()[p] = currentTime + passedTime;
@@ -282,27 +299,24 @@ int SCHEDULER::executeProcess(int numCola) {
                 relevantTimes.erase(relevantTimes.begin());
             }
         }
-        else if (passedTime == MLQ[numCola].get_quantum()) {
+        //el tiempo que se puede ejecutar es unicamente el quantum
+        else{ 
+            //si es MLFQ lo paso a la siguiente cola cuando acaba
             if (multiQueueType == 2 && numCola != numQ - 1) {
                 MLQ[numCola].removeProcess(p);
                 MLQ[numCola + 1].addProcess(p, currentTime + passedTime);
             }
+            //si no lo devuelvo al final
             else {
                 MLQ[numCola].removeProcess(p);
                 MLQ[numCola].addProcess(p, currentTime + passedTime);
             }
+            //quito los tiempos de llegada que ya no me sirven
+            if (!relevantTimes.empty() && currentTime + passedTime == *relevantTimes.begin()) {
+                relevantTimes.erase(relevantTimes.begin());
+            }
+        }
 
-            if (!relevantTimes.empty() && currentTime + passedTime == *relevantTimes.begin()) {
-                relevantTimes.erase(relevantTimes.begin());
-            }
-        }
-        else {
-            if (!relevantTimes.empty() && currentTime + passedTime == *relevantTimes.begin()) {
-                relevantTimes.erase(relevantTimes.begin());
-            }
-            MLQ[numCola].removeProcess(p);
-            MLQ[numCola].addProcess(p, currentTime + passedTime);
-        }
 
         dataTable.getRemainingTime()[p] -= passedTime;
         currentTime += passedTime;
@@ -329,7 +343,7 @@ int SCHEDULER::determineProcess(int numCola) {
     int id = MLQ[numCola].get_algID();
     int process;
     std::string firstTag = "!";
-    int firstTime = -1;
+    int firstTime = -1;     //Corresponde al criterio de elección para el algoritmo de la cola MLQ[numCola]
     int firstProcess = -1;
     if (id == 0) {
         //FCFS
@@ -344,7 +358,8 @@ int SCHEDULER::determineProcess(int numCola) {
     }
     else if (id == 1 || id == 2) {
         // SJF / PSJF (Unifico esto porque algo en SJF podría venir semi-trabajado de otra cola)
-        if (id == 1 && MLQ[numCola].isFirstTimeSJF()) {
+        //es la primera ejecución del sjf
+        if (id == 1 && MLQ[numCola].isFirstTimeSJF() && numCola == 0) {
             for (std::set<int>::iterator it = MLQ[numCola].getAssociatedProcesses().begin(); it != MLQ[numCola].getAssociatedProcesses().end(); ++it) {
                 process = *it;
                 if (dataTable.getArrivalTime()[process] <= currentTime && ( firstTime == -1 || ( dataTable.getArrivalTime()[process] < firstTime || ( dataTable.getArrivalTime()[process] == firstTime && dataTable.getProcessTag()[process] < firstTag ) ) ) ) {

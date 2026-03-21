@@ -1,0 +1,6 @@
+# etiqueta; burst time (BT); arrival time (AT);Queue (Q);Priority(5>1)
+A; 10; 0; 1; 5
+B; 12; 1; 1; 4
+C; 11; 5; 2; 3
+D; 5; 3; 2; 3
+E; 6; 3; 3; 2

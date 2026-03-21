@@ -5,6 +5,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <iomanip>
 #include "scheduler.h"
 
 int main(int argc, char* argv[]) {
@@ -91,13 +92,24 @@ int main(int argc, char* argv[]) {
             float promTAT = 0;
             float promWait = 0;
             
-            std::ofstream outFile("mlq001.txt");
+            std::string outputFile = argv[1];
+
+            // Quitar extensión 
+            size_t pos = outputFile.find_last_of('.');
+            if (pos != std::string::npos) {
+                outputFile = outputFile.substr(0, pos);
+            }
+
+            // Agregar sufijo
+            outputFile += "_res.txt";
+
+            std::ofstream outFile(outputFile);
 
             if (!outFile.is_open()) {
                 std::cerr << "Error: no se pudo crear el archivo de salida.\n";
                 return -1;
             }
-            outFile << "# archivo: mlq001.txt\n";
+
             outFile << "# etiqueta; BT; AT; Q; Pr; WT; CT; RT; TAT\n"; 
 
 
@@ -121,7 +133,7 @@ int main(int argc, char* argv[]) {
             promComp = promComp / static_cast<float>(sch.getTable().getSize());
             promTAT = promTAT / static_cast<float>(sch.getTable().getSize());
             promWait = promWait / static_cast<float>(sch.getTable().getSize());
-            outFile << "WT=" << promWait
+            outFile << std::fixed << std::setprecision(1) << "WT=" << promWait
             << "; CT=" << promComp
             << "; RT=" << promRes
             << "; TAT=" << promTAT

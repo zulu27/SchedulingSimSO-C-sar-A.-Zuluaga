@@ -1,5 +1,5 @@
 //
-// Created by juanp on 16/03/2026.
+// 
 //
 
 #ifndef SCHEDULINGSIMSO_SCHEDULER_H
@@ -10,7 +10,7 @@
 
 class SCHEDULER {
 private:
-    std::vector<QUEUE> MLQ;
+    std::vector<QUEUE> MLQ; //vector de colas
     TABLE dataTable;
     int numQ;
     int multiQueueType; // 0 = Only one queue with 1 algorithm, 1 = MLQ, 2 = MLFQ

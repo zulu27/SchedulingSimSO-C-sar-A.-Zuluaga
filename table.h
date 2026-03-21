@@ -1,5 +1,5 @@
 //
-// Created by juanp on 16/03/2026.
+// 
 //
 
 #ifndef SCHEDULINGSIMSO_TABLE_H
